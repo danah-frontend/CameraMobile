@@ -1,0 +1,116 @@
+<resources>
+
+    <!-- Application -->
+    <string name="app_name">CameraMobile</string>
+
+    <!-- Common -->
+    <string name="common_cancel">Отмена</string>
+    <string name="common_delete">Удалить</string>
+    <string name="common_retry">Повторить</string>
+    <string name="common_open">Открыть</string>
+    <string name="common_allow">Разрешить</string>
+    <string name="common_settings">Настройки</string>
+    <string name="common_loading">Загрузка…</string>
+    <string name="common_saving">Сохранение…</string>
+    <string name="common_wait">Подождите</string>
+
+    <!-- Camera -->
+    <string name="camera_title">Камера</string>
+    <string name="camera_mode_photo">Фото</string>
+    <string name="camera_mode_video">Видео</string>
+    <string name="camera_lens_back">Основная</string>
+    <string name="camera_lens_front">Фронтальная</string>
+    <string name="camera_switch">Сменить</string>
+    <string name="camera_capture">Снять</string>
+    <string name="camera_take_photo">Сделать фото</string>
+    <string name="camera_initializing">Подготовка камеры…</string>
+    <string name="camera_switching">Переключение камеры…</string>
+    <string name="camera_focus_hint">Коснитесь экрана для фокусировки</string>
+    <string name="camera_photo_saving">Сохраняем фото…</string>
+    <string name="camera_photo_saved">Фото сохранено</string>
+    <string name="camera_zoom">%1$s×</string>
+
+    <!-- Video recording -->
+    <string name="recording_start">Записать</string>
+    <string name="recording_stop">Остановить</string>
+    <string name="recording_video">Записать видео</string>
+    <string name="recording_in_progress">Идёт запись</string>
+    <string name="recording_with_audio">Со звуком</string>
+    <string name="recording_without_audio">Без звука</string>
+    <string name="recording_finishing">Завершаем запись…</string>
+    <string name="recording_saving">Сохраняем видео…</string>
+    <string name="recording_saved">Видео сохранено</string>
+    <string name="recording_saved_without_audio">Видео без звука сохранено</string>
+
+    <!-- Gallery -->
+    <string name="gallery_title">Галерея</string>
+    <string name="gallery_open">Открыть галерею</string>
+    <string name="gallery_empty_title">Галерея пуста</string>
+    <string name="gallery_empty_description">Здесь появятся фотографии и видео, которые вы снимете в приложении.</string>
+    <string name="gallery_photo_deleted">Фото удалено</string>
+    <string name="gallery_video_deleted">Видео удалено</string>
+    <string name="gallery_media_count">%1$d фото · %2$d видео</string>
+
+    <!-- Media viewer -->
+    <string name="viewer_play">Воспроизвести</string>
+    <string name="viewer_pause">Приостановить</string>
+    <string name="viewer_mute">Выключить звук</string>
+    <string name="viewer_unmute">Включить звук</string>
+    <string name="viewer_seek">Перемотка видео</string>
+    <string name="viewer_photo_info">Фото · %1$s</string>
+    <string name="viewer_video_info">Видео · %1$s</string>
+
+    <!-- Camera permission -->
+    <string name="permission_camera_title">Доступ к камере</string>
+    <string name="permission_camera_description">Для создания фотографий и видеозаписей необходим доступ к камере.</string>
+    <string name="permission_camera_denied_title">Нет доступа к камере</string>
+    <string name="permission_camera_denied_description">Для съёмки разрешите доступ к камере. Ранее созданные фотографии и видео доступны в галерее.</string>
+    <string name="permission_camera_grant">Разрешить доступ</string>
+
+    <!-- Microphone permission -->
+    <string name="permission_microphone_title">Доступ к микрофону</string>
+    <string name="permission_microphone_description">Для записи видео со звуком необходим доступ к микрофону.</string>
+    <string name="permission_microphone_denied">Микрофон недоступен</string>
+    <string name="permission_microphone_continue">Продолжить без звука</string>
+
+    <!-- Permission settings -->
+    <string name="permission_open_settings">Открыть настройки</string>
+    <string name="permission_settings_description">Разрешите доступ в настройках приложения.</string>
+
+    <!-- Delete confirmation -->
+    <string name="dialog_delete_photo_title">Удалить фото?</string>
+    <string name="dialog_delete_photo_description">Фотография будет удалена с устройства. Это действие нельзя отменить.</string>
+    <string name="dialog_delete_video_title">Удалить видео?</string>
+    <string name="dialog_delete_video_description">Видеозапись будет удалена с устройства. Это действие нельзя отменить.</string>
+
+    <!-- Errors -->
+    <string name="error_camera_initialization">Не удалось запустить камеру</string>
+    <string name="error_camera_unavailable">Камера недоступна</string>
+    <string name="error_camera_switch">Не удалось переключить камеру</string>
+    <string name="error_camera_switch_recording">Не удалось сменить камеру. Запись продолжается.</string>
+    <string name="error_photo_capture">Не удалось сделать фото</string>
+    <string name="error_photo_save">Не удалось сохранить фото</string>
+    <string name="error_recording_start">Не удалось начать запись</string>
+    <string name="error_recording_save">Не удалось сохранить видео</string>
+    <string name="error_gallery_loading">Не удалось загрузить галерею</string>
+    <string name="error_media_not_found">Файл недоступен. Список обновлён.</string>
+    <string name="error_media_delete">Не удалось удалить файл</string>
+    <string name="error_video_playback">Не удалось воспроизвести видео</string>
+    <string name="error_photo_loading">Не удалось открыть фотографию</string>
+    <string name="error_insufficient_storage">Недостаточно места на устройстве</string>
+    <string name="error_unknown">Произошла неизвестная ошибка</string>
+
+    <!-- Content descriptions -->
+    <string name="cd_back">Назад</string>
+    <string name="cd_switch_camera">Переключить камеру</string>
+    <string name="cd_take_photo">Сделать фотографию</string>
+    <string name="cd_start_recording">Начать видеозапись</string>
+    <string name="cd_stop_recording">Остановить видеозапись</string>
+    <string name="cd_open_gallery">Открыть галерею</string>
+    <string name="cd_delete_photo">Удалить фотографию</string>
+    <string name="cd_delete_video">Удалить видеозапись</string>
+    <string name="cd_photo_preview">Фотография от %1$s</string>
+    <string name="cd_video_preview">Видеозапись от %1$s</string>
+    <string name="cd_recording_duration">Длительность записи %1$s</string>
+
+</resources>
