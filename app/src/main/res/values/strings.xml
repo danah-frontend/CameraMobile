@@ -45,6 +45,8 @@
     <!-- Gallery -->
     <string name="gallery_title">Галерея</string>
     <string name="gallery_open">Открыть галерею</string>
+    <string name="gallery_open_camera">Открыть камеру</string>
+    <string name="gallery_open_error">Не удалось открыть файл</string>
     <string name="gallery_empty_title">Галерея пуста</string>
     <string name="gallery_empty_description">Здесь появятся фотографии и видео, которые вы снимете в приложении.</string>
     <string name="gallery_photo_deleted">Фото удалено</string>

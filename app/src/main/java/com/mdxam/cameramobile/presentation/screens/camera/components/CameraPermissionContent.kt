@@ -1,4 +1,4 @@
-package com.mdxam.cameramobile.presentation.screens.camera
+package com.mdxam.cameramobile.presentation.screens.camera.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -166,45 +166,5 @@ fun CameraPermissionContent(
                 textAlign = TextAlign.Center
             )
         }
-    }
-}
-
-// Первоначальный запрос разрешения
-@Preview(
-    name = "Запрос доступа к камере",
-    widthDp = 412,
-    heightDp = 892,
-    showBackground = true
-)
-@Composable
-private fun CameraPermissionContentPreview() {
-    CameraMobileTheme {
-        CameraPermissionContent(
-            permissionDenied = false,
-            showSettings = false,
-            onRequestPermission = {},
-            onOpenSettings = {},
-            onOpenGallery = {}
-        )
-    }
-}
-
-// Пользователь отказал в разрешении
-@Preview(
-    name = "Нет доступа к камере",
-    widthDp = 412,
-    heightDp = 892,
-    showBackground = true
-)
-@Composable
-private fun CameraPermissionDeniedPreview() {
-    CameraMobileTheme {
-        CameraPermissionContent(
-            permissionDenied = true,
-            showSettings = false,
-            onRequestPermission = {},
-            onOpenSettings = {},
-            onOpenGallery = {}
-        )
     }
 }

@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.Environment
 import android.provider.MediaStore
 import android.util.Log
+import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.Preview
@@ -57,7 +58,8 @@ enum class CameraSwitchResult {
 }
 
 class CameraSession(
-    context: Context
+    context: Context,
+    private val deleteBrokenVideo: (Uri) -> Unit
 ) {
 
     private companion object {
@@ -74,7 +76,15 @@ class CameraSession(
     private var lifecycleOwner: LifecycleOwner? = null
     private var sessionConfig: SessionConfig? = null
 
+    private var boundCamera: Camera? = null
+    internal val zoomState get() = boundCamera?.cameraInfo?.zoomState
+
     private var cameraSelector = CameraSelector.DEFAULT_BACK_CAMERA
+    private val _isFrontCamera = MutableStateFlow(false)
+    val isFrontCamera = _isFrontCamera.asStateFlow()
+
+    private val _hasAlternativeCamera = MutableStateFlow(false)
+    val hasAlternativeCamera = _hasAlternativeCamera.asStateFlow()
 
     // Состояние переключения камеры
     private val _isSwitchingCamera = MutableStateFlow(false)
@@ -118,6 +128,7 @@ class CameraSession(
     private var recording: Recording? = null
     private var recordingStarted = false
     private var finalizing = false
+    private var onFinalizing: (() -> Unit)? = null
 
     // Остановка записи при уходе приложения в фон
     private val lifecycleObserver = LifecycleEventObserver { _, event ->
@@ -130,7 +141,8 @@ class CameraSession(
     // Первоначальное подключение камеры
     suspend fun bindCamera(
         lifecycleOwner: LifecycleOwner,
-        mode: CameraMode
+        mode: CameraMode,
+        preferFrontCamera: Boolean = false
     ): Unit = withContext(Dispatchers.Main.immediate) {
 
         val provider = ProcessCameraProvider.awaitInstance(appContext)
@@ -145,14 +157,13 @@ class CameraSession(
         try {
             lifecycleOwner.lifecycle.addObserver(lifecycleObserver)
 
+            val back = provider.hasCamera(CameraSelector.DEFAULT_BACK_CAMERA)
+            val front = provider.hasCamera(CameraSelector.DEFAULT_FRONT_CAMERA)
+            _hasAlternativeCamera.value = back && front
             cameraSelector = when {
-                provider.hasCamera(
-                    CameraSelector.DEFAULT_BACK_CAMERA
-                ) -> CameraSelector.DEFAULT_BACK_CAMERA
-
-                provider.hasCamera(
-                    CameraSelector.DEFAULT_FRONT_CAMERA
-                ) -> CameraSelector.DEFAULT_FRONT_CAMERA
+                preferFrontCamera && front -> CameraSelector.DEFAULT_FRONT_CAMERA
+                back -> CameraSelector.DEFAULT_BACK_CAMERA
+                front -> CameraSelector.DEFAULT_FRONT_CAMERA
 
                 else -> throw IllegalStateException(
                     "Нет доступных камер"
@@ -346,6 +357,15 @@ class CameraSession(
         }
     }
 
+    // Быстрый выбор масштаба использует ту же камеру, что и жест двумя пальцами.
+    internal fun setZoomRatio(ratio: Float) {
+        val camera = boundCamera ?: return
+        val zoom = camera.cameraInfo.zoomState.value ?: return
+        if (!_isPreviewReady.value || _isSwitchingCamera.value || takingPhoto) return
+        if (ratio !in zoom.minZoomRatio..zoom.maxZoomRatio) return
+        camera.cameraControl.setZoomRatio(ratio)
+    }
+
     // Настройка ориентации создаваемых медиафайлов
     fun updateTargetRotation(rotation: Int) {
         imageCapture.targetRotation = rotation
@@ -421,6 +441,7 @@ class CameraSession(
     @androidx.annotation.OptIn(ExperimentalPersistentRecording::class)
     fun startRecording(
         withAudio: Boolean,
+        onFinalizing: () -> Unit,
         onEvent: (VideoRecordEvent, Boolean) -> Unit,
         onError: (Exception) -> Unit
     ) {
@@ -430,6 +451,7 @@ class CameraSession(
             takingPhoto ||
             _isSwitchingCamera.value
         ) {
+            onError(IllegalStateException("Камера занята"))
             return
         }
 
@@ -456,7 +478,8 @@ class CameraSession(
                 Manifest.permission.RECORD_AUDIO
             ) == PackageManager.PERMISSION_GRANTED
 
-            val audioEnabled = withAudio && hasAudioPermission
+            val audioEnabled = withAudio && hasAudioPermission &&
+                appContext.packageManager.hasSystemFeature(PackageManager.FEATURE_MICROPHONE)
 
             if (audioEnabled) {
                 pendingRecording = pendingRecording.withAudioEnabled()
@@ -464,6 +487,7 @@ class CameraSession(
 
             recordingStarted = false
 
+            this.onFinalizing = onFinalizing
             recording = pendingRecording.start(
                 mainExecutor
             ) { event ->
@@ -476,6 +500,7 @@ class CameraSession(
         } catch (e: Exception) {
             recordingStarted = false
 
+            this.onFinalizing = null
             Log.e(TAG, "Ошибка запуска видеозаписи", e)
 
             onError(e)
@@ -489,7 +514,8 @@ class CameraSession(
         if (finalizing) return
 
         finalizing = true
-
+        // Одна точка завершения для кнопки, ухода с экрана и сворачивания.
+        onFinalizing?.invoke()
         activeRecording.stop()
     }
 
@@ -540,10 +566,14 @@ class CameraSession(
                 recording?.close()
 
                 recording = null
+                onFinalizing = null
                 recordingStarted = false
                 finalizing = false
 
                 if (event.hasError()) {
+                    if (isBrokenRecording(event) && event.outputResults.outputUri != Uri.EMPTY) {
+                        deleteBrokenVideo(event.outputResults.outputUri)
+                    }
                     Log.e(
                         TAG,
                         "Ошибка видеозаписи: ${event.error}",
@@ -558,6 +588,16 @@ class CameraSession(
             }
         }
     }
+
+    // При нехватке места CameraX может сохранить воспроизводимый фрагмент.
+    private fun isBrokenRecording(event: VideoRecordEvent.Finalize): Boolean =
+        when (event.error) {
+            VideoRecordEvent.Finalize.ERROR_UNKNOWN,
+            VideoRecordEvent.Finalize.ERROR_RECORDER_ERROR,
+            VideoRecordEvent.Finalize.ERROR_ENCODING_FAILED,
+            VideoRecordEvent.Finalize.ERROR_NO_VALID_DATA -> true
+            else -> false
+        }
 
     // Привязка конфигурации камеры к жизненному циклу
     private fun bindUseCases(
@@ -590,13 +630,14 @@ class CameraSession(
             }
         }
 
-        provider.bindToLifecycle(
+        boundCamera = provider.bindToLifecycle(
             owner,
             selector,
             config
         )
 
         cameraSelector = selector
+        _isFrontCamera.value = selector == CameraSelector.DEFAULT_FRONT_CAMERA
         sessionConfig = config
 
         _isPreviewReady.value = false
@@ -608,6 +649,7 @@ class CameraSession(
         val config = sessionConfig
 
         sessionConfig = null
+        boundCamera = null
 
         _surfaceRequest.value = null
         _isPreviewReady.value = false

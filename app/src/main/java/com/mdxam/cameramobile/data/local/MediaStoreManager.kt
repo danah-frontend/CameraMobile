@@ -4,6 +4,7 @@ import android.content.Context
 import android.database.ContentObserver
 import android.net.Uri
 import android.provider.MediaStore
+import android.util.Log
 import androidx.core.database.getLongOrNull
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
@@ -11,6 +12,7 @@ import java.io.IOException
 import javax.inject.Inject
 import androidx.core.net.toUri
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.asExecutor
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.conflate
@@ -148,6 +150,28 @@ class MediaStoreManager @Inject constructor(
                 selectionArgs
             ) > 0
         }
+
+    // У незавершённой записи URI из коллекции Video, и она ещё может быть IS_PENDING.
+    internal fun deleteBrokenVideo(uri: Uri) {
+        val id = uri.lastPathSegment?.toLongOrNull() ?: return
+        val primary = MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+        if (uri != ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, id) &&
+            uri != ContentUris.withAppendedId(primary, id)
+        ) return
+
+        // Finalize может прийти уже после закрытия экрана камеры.
+        Dispatchers.IO.asExecutor().execute {
+            try {
+                contentResolver.delete(
+                    uri,
+                    "${MediaStore.MediaColumns.OWNER_PACKAGE_NAME} = ?",
+                    arrayOf(context.packageName)
+                )
+            } catch (e: Exception) {
+                Log.w("MediaStoreManager", "Не удалось удалить повреждённую запись", e)
+            }
+        }
+    }
 
     private fun observeMediaChanges(): Flow<Unit> =
         callbackFlow {

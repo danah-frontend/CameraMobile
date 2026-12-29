@@ -12,10 +12,12 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.retry
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import java.io.IOException
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.milliseconds
@@ -30,6 +32,18 @@ class CameraViewModel @Inject constructor(
     val state = _state.asStateFlow()
 
     init {
+        viewModelScope.launch {
+            // До Finalize оставляем предыдущий файл. После завершения записи
+            // заново читаем MediaStore, даже если уведомление уже пришло.
+            state.map { it.isVideoOperation }
+                .distinctUntilChanged()
+                .collectLatest { recording ->
+                    if (!recording) observeLatestMedia()
+                }
+        }
+    }
+
+    private suspend fun observeLatestMedia() {
         getLatestMediaFileUseCase()
             .retry(2) { error ->
                 if (error is IOException) {
@@ -37,13 +51,6 @@ class CameraViewModel @Inject constructor(
                     true
                 } else {
                     false
-                }
-            }
-            .onEach { mediaFile ->
-                _state.update { previousState ->
-                    previousState.copy(
-                        latestMediaFile = mediaFile
-                    )
                 }
             }
             .catch { error ->
@@ -59,7 +66,9 @@ class CameraViewModel @Inject constructor(
                     )
                 )
             }
-            .launchIn(viewModelScope)
+            .collect { mediaFile ->
+                _state.update { it.copy(latestMediaFile = mediaFile) }
+            }
     }
 
     fun processCommand(cameraCommand: CameraCommand) {
@@ -97,6 +106,14 @@ class CameraViewModel @Inject constructor(
                     }
                 }
 
+                CameraCommand.PhotoCancelled -> {
+                    if (previousState.isTakingPhoto) {
+                        previousState.copy(captureState = CaptureState.Idle)
+                    } else {
+                        previousState
+                    }
+                }
+
                 // Успешное сохранение фотографии
                 CameraCommand.PhotoSaved -> {
                     if (captureState is CaptureState.TakingPhoto) {
@@ -126,7 +143,8 @@ class CameraViewModel @Inject constructor(
                         previousState.cameraMode == CameraMode.VIDEO
                     ) {
                         previousState.copy(
-                            captureState = CaptureState.StartingRecording
+                            captureState = CaptureState.StartingRecording,
+                            lastRecordingSaved = false
                         )
                     } else {
                         previousState
@@ -187,7 +205,8 @@ class CameraViewModel @Inject constructor(
                         }
 
                         previousState.copy(
-                            captureState = CaptureState.Idle
+                            captureState = CaptureState.Idle,
+                            lastRecordingSaved = true
                         ).addMessage(message)
 
                     } else {
@@ -240,6 +259,8 @@ sealed interface CameraCommand {
 
     data object PhotoSaved : CameraCommand
 
+    data object PhotoCancelled : CameraCommand
+
     data class PhotoFailed(
         val message: CameraMessage
     ) : CameraCommand
@@ -278,6 +299,7 @@ data class CameraScreenState(
     val cameraMode: CameraMode = CameraMode.PHOTO,
     val latestMediaFile: MediaFile? = null,
     val captureState: CaptureState = CaptureState.Idle,
+    val lastRecordingSaved: Boolean = false,
     val messages: List<PendingCameraMessage> = emptyList(),
     private val nextMessageId: Long = 0L
 ) {
